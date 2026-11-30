@@ -4,87 +4,332 @@ import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
 import Layout from '../components/Layout';
 
-type Product = { id: string; name: string; price: number; stock: number };
-type CartItem = { product_id: string; name: string; price: number; qty: number; stock: number };
+type Product = {
+  id: string;
+  name: string;
+  price: number;
+  stock: number;
+  category_id: string | null;
+};
+
+type Category = {
+  id: string;
+  name: string;
+};
+
+type CartItem = {
+  product_id: string;
+  name: string;
+  price: number;
+  qty: number;
+  stock: number;
+};
 
 export default function POS() {
   const navigate = useNavigate();
+
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [payment, setPayment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Mengambil produk dan kategori dari Supabase
   useEffect(() => {
-    supabase.from('products').select('id, name, price, stock').order('name').then(({ data }) => setProducts(data || []));
+    const fetchData = async () => {
+      const [productResult, categoryResult] = await Promise.all([
+        supabase
+          .from('products')
+          .select('id, name, price, stock, category_id')
+          .order('name'),
+
+        supabase
+          .from('categories')
+          .select('id, name')
+          .order('name'),
+      ]);
+
+      if (productResult.error) {
+        setError(productResult.error.message);
+      } else {
+        setProducts(productResult.data || []);
+      }
+
+      if (categoryResult.error) {
+        setError(categoryResult.error.message);
+      } else {
+        setCategories(categoryResult.data || []);
+      }
+    };
+
+    fetchData();
   }, []);
 
-  const addToCart = (p: Product) =>
-    setCart(prev => {
-      const ex = prev.find(i => i.product_id === p.id);
-      if (!ex) return [...prev, { product_id: p.id, name: p.name, price: Number(p.price), qty: 1, stock: p.stock }];
-      return prev.map(i => (i.product_id === p.id ? { ...i, qty: Math.min(i.qty + 1, i.stock) } : i));
+  // Filter produk berdasarkan kategori
+  const filteredProducts =
+    selectedCategory === 'all'
+      ? products
+      : products.filter(
+          (product) => product.category_id === selectedCategory
+        );
+
+  // Menambahkan produk ke keranjang
+  const addToCart = (product: Product) => {
+    setCart((previousCart) => {
+      const existingItem = previousCart.find(
+        (item) => item.product_id === product.id
+      );
+
+      if (!existingItem) {
+        const addPayment = (amount: number) => {
+          const currentPayment = Number(payment) || 0;
+          setPayment(String(currentPayment + amount));
+        };
+        return [
+          ...previousCart,
+          {
+            product_id: product.id,
+            name: product.name,
+            price: Number(product.price),
+            qty: 1,
+            stock: product.stock,
+          },
+        ];
+      }
+
+      return previousCart.map((item) =>
+        item.product_id === product.id
+          ? {
+              ...item,
+              qty: Math.min(item.qty + 1, item.stock),
+            }
+          : item
+      );
     });
+  };
 
-  const updateQty = (id: string, delta: number) =>
-    setCart(prev => prev.map(i => (i.product_id === id ? { ...i, qty: Math.min(i.stock, Math.max(1, i.qty + delta)) } : i)));
 
-  const removeItem = (id: string) => setCart(prev => prev.filter(i => i.product_id !== id));
 
-  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  // Mengubah jumlah produk
+  const updateQty = (id: string, delta: number) => {
+    setCart((previousCart) =>
+      previousCart.map((item) =>
+        item.product_id === id
+          ? {
+              ...item,
+              qty: Math.min(
+                item.stock,
+                Math.max(1, item.qty + delta)
+              ),
+            }
+          : item
+      )
+    );
+  };
+
+  // Menghapus produk dari keranjang
+  const removeItem = (id: string) => {
+    setCart((previousCart) =>
+      previousCart.filter((item) => item.product_id !== id)
+    );
+  };
+
+  // Perhitungan transaksi
+  const total = cart.reduce(
+    (sum, item) => sum + item.price * item.qty,
+    0
+  );
+
   const paid = parseFloat(payment) || 0;
   const change = paid - total;
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault(); setError(null);
-    if (cart.length === 0) { setError('Keranjang kosong'); return; }
-    if (paid < total) { setError('Pembayaran tidak cukup'); return; }
+  // Menyimpan transaksi
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+
+    if (cart.length === 0) {
+      setError('Keranjang kosong');
+      return;
+    }
+
+    if (paid < total) {
+      setError('Pembayaran tidak cukup');
+      return;
+    }
+
     setLoading(true);
-    // Harga, kasir, dan organisasi ditentukan server; klien hanya mengirim produk dan jumlah.
+
     const { error } = await supabase.rpc('create_transaction', {
-      p_items: cart.map(i => ({ product_id: i.product_id, quantity: i.qty })),
+      p_items: cart.map((item) => ({
+        product_id: item.product_id,
+        quantity: item.qty,
+      })),
       p_payment_amount: paid,
     });
+
     setLoading(false);
-    if (error) { setError(error.message); return; }
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
     navigate('/transactions');
   };
 
   return (
-    <Layout title="Kasir" subtitle="Pilih produk untuk memulai transaksi">
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
+    <Layout
+      title="Kasir"
+      subtitle="Pilih produk untuk memulai transaksi"
+    >
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+
       <div className="pos-grid">
         <section>
           <h2 className="section-title">Produk</h2>
-          <div className="product-grid">
-            {products.map(p => (
-              <button key={p.id} type="button" className="product-tile" disabled={p.stock <= 0} onClick={() => addToCart(p)}>
-                <div className="tile-name">{p.name}</div>
-                <div className="tile-price">{rupiah(p.price)}</div>
-                <div className="tile-stock">{p.stock > 0 ? `Stok: ${p.stock}` : 'Habis'}</div>
+
+          {/* Tombol kategori */}
+          <div
+            className="pos-category-filter"
+            role="group"
+            aria-label="Filter kategori produk"
+          >
+            <button
+              type="button"
+              className={`category-filter-btn ${
+                selectedCategory === 'all' ? 'active' : ''
+              }`}
+              aria-pressed={selectedCategory === 'all'}
+              onClick={() => setSelectedCategory('all')}
+            >
+              Semua
+            </button>
+
+            {categories.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                className={`category-filter-btn ${
+                  selectedCategory === category.id ? 'active' : ''
+                }`}
+                aria-pressed={selectedCategory === category.id}
+                onClick={() => setSelectedCategory(category.id)}
+              >
+                {category.name}
               </button>
             ))}
           </div>
+
+          {/* Daftar produk */}
+          <div className="product-grid">
+            {filteredProducts.map((product) => (
+              <button
+                key={product.id}
+                type="button"
+                className="product-tile"
+                disabled={product.stock <= 0}
+                onClick={() => addToCart(product)}
+              >
+                <div className="tile-name">
+                  {product.name}
+                </div>
+
+                <div className="tile-price">
+                  {rupiah(product.price)}
+                </div>
+
+                <div className="tile-stock">
+                  {product.stock > 0
+                    ? `Stok: ${product.stock}`
+                    : 'Habis'}
+                </div>
+              </button>
+            ))}
+
+            {filteredProducts.length === 0 && (
+              <p className="text-muted text-sm">
+                Tidak ada produk pada kategori ini.
+              </p>
+            )}
+          </div>
         </section>
 
+        {/* Keranjang */}
         <aside className="card pos-cart">
           <h2 className="section-title">Keranjang</h2>
-          {cart.length === 0 ? <p className="text-muted text-sm mb-3">Belum ada item.</p> : (
+
+          {cart.length === 0 ? (
+            <p className="text-muted text-sm mb-3">
+              Belum ada item.
+            </p>
+          ) : (
             <table className="data-table mb-3">
-              <thead><tr><th>Produk</th><th>Qty</th><th className="num">Subtotal</th><th></th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Qty</th>
+                  <th className="num">Subtotal</th>
+                  <th></th>
+                </tr>
+              </thead>
+
               <tbody>
-                {cart.map(i => (
-                  <tr key={i.product_id}>
-                    <td>{i.name}</td>
+                {cart.map((item) => (
+                  <tr key={item.product_id}>
+                    <td>{item.name}</td>
+
                     <td>
                       <span className="qty">
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateQty(i.product_id, -1)} aria-label={`Kurangi ${i.name}`}>−</button>
-                        {i.qty}
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateQty(i.product_id, 1)} aria-label={`Tambah ${i.name}`}>+</button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() =>
+                            updateQty(item.product_id, -1)
+                          }
+                          aria-label={`Kurangi ${item.name}`}
+                        >
+                          −
+                        </button>
+
+                        {item.qty}
+
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() =>
+                            updateQty(item.product_id, 1)
+                          }
+                          aria-label={`Tambah ${item.name}`}
+                        >
+                          +
+                        </button>
                       </span>
                     </td>
-                    <td className="num">{rupiah(i.price * i.qty)}</td>
-                    <td><button type="button" className="btn btn-ghost btn-sm" onClick={() => removeItem(i.product_id)} aria-label={`Hapus ${i.name}`}>✕</button></td>
+
+                    <td className="num">
+                      {rupiah(item.price * item.qty)}
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() =>
+                          removeItem(item.product_id)
+                        }
+                        aria-label={`Hapus ${item.name}`}
+                      >
+                        ✕
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -92,22 +337,63 @@ export default function POS() {
           )}
 
           <div className="summary">
-            <div className="summary-row"><span className="text-muted text-sm">Total</span><span className="total">{rupiah(total)}</span></div>
+            <div className="summary-row">
+              <span className="text-muted text-sm">
+                Total
+              </span>
+              <span className="total">
+                {rupiah(total)}
+              </span>
+            </div>
+
             {paid > 0 && (
               <div className="summary-row">
-                <span className="text-muted text-sm">{change >= 0 ? 'Kembalian' : 'Kurang'}</span>
-                <strong style={{ color: change >= 0 ? 'var(--success)' : 'var(--danger)' }}>{rupiah(Math.abs(change))}</strong>
+                <span className="text-muted text-sm">
+                  {change >= 0 ? 'Kembalian' : 'Kurang'}
+                </span>
+
+                <strong
+                  style={{
+                    color:
+                      change >= 0
+                        ? 'var(--success)'
+                        : 'var(--danger)',
+                  }}
+                >
+                  {rupiah(Math.abs(change))}
+                </strong>
               </div>
             )}
           </div>
 
           <form onSubmit={submit}>
             <div className="form-group">
-              <label htmlFor="payment">Jumlah Pembayaran</label>
-              <input id="payment" type="number" min="0" step="1" required className="input" value={payment} onChange={e => setPayment(e.target.value)} />
+              <label htmlFor="payment">
+                Jumlah Pembayaran
+              </label>
+
+              <input
+                id="payment"
+                type="number"
+                min="0"
+                step="1"
+                required
+                className="input"
+                value={payment}
+                onChange={(event) =>
+                  setPayment(event.target.value)
+                }
+              />
             </div>
-            <button type="submit" disabled={loading || cart.length === 0} className="btn btn-primary btn-block">
-              {loading ? 'Menyimpan…' : 'Simpan Transaksi'}
+
+            <button
+              type="submit"
+              disabled={loading || cart.length === 0}
+              className="btn btn-primary btn-block"
+            >
+              {loading
+                ? 'Menyimpan…'
+                : 'Simpan Transaksi'}
             </button>
           </form>
         </aside>
