@@ -715,79 +715,58 @@
 
 /* POS CATEGORY FILTER */
 
-.pos-category-section {
-  margin-bottom: 20px;
-}
-
-.pos-category-list {
+.pos-category-filter {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 9px;
-  margin-top: 12px;
+  margin: 12px 0 18px;
 }
 
-.pos-category-btn {
-  padding: 9px 17px;
+.category-filter-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 17px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 9px;
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 700;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
   transition: all .18s ease;
 }
 
-.pos-category-btn:hover {
+.category-filter-btn:hover {
   border-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--text-primary);
 }
 
-.pos-category-btn.active {
+.category-filter-btn.active {
   border-color: var(--success);
   background: var(--success);
   color: #fff;
 }
 
-.pos-product-search {
-  width: 100%;
-  max-width: 380px;
-  margin-bottom: 15px;
-}
-
-.pos-product-search input {
-  width: 100%;
-  height: 43px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-
-.pos-product-search input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(232,189,53,.15);
-}
-
-.pos-empty-products {
-  grid-column: 1 / -1;
-  padding: 35px 15px;
-  border: 1px dashed var(--border-hover);
-  border-radius: var(--radius);
-  color: var(--text-secondary);
-  text-align: center;
-  font-size: 13px;
+.category-filter-btn:focus-visible {
+  outline: 3px solid rgba(232, 189, 53, .3);
+  outline-offset: 2px;
 }
 
 @media (max-width: 600px) {
-  .pos-category-list {
+  .pos-category-filter {
     gap: 7px;
   }
 
-  .pos-category-btn {
-    padding: 8px 13px;
-    font-size: 11px;
+  .category-filter-btn {
+    min-height: 35px;
+    padding: 0 13px;
+    font-size: 12px;
   }
 }
 
@@ -1661,5 +1640,101 @@
     min-height: 35px;
     padding: 0 13px;
     font-size: 12px;
+  }
+}
+
+/* POS CATEGORY - SESUAI CLASS POS.tsx */
+
+.pos-category-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+
+.category-filter-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 17px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .18s ease;
+}
+
+.category-filter-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.category-filter-btn.active {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+}
+
+/* PAYMENT SHORTCUTS */
+
+.payment-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.payment-shortcut-btn {
+  min-height: 38px;
+  padding: 7px 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .18s ease;
+}
+
+.payment-shortcut-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.payment-reset-btn {
+  margin-top: 9px;
+  padding: 5px 0;
+  border: none;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .pos-category-filter {
+    gap: 7px;
+  }
+
+  .category-filter-btn {
+    min-height: 35px;
+    padding: 0 13px;
+    font-size: 12px;
+  }
+
+  .payment-shortcuts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -84,10 +84,6 @@ export default function POS() {
       );
 
       if (!existingItem) {
-        const addPayment = (amount: number) => {
-          const currentPayment = Number(payment) || 0;
-          setPayment(String(currentPayment + amount));
-        };
         return [
           ...previousCart,
           {
@@ -111,7 +107,11 @@ export default function POS() {
     });
   };
 
-
+  // Menambahkan nominal ke pembayaran
+  const addPayment = (amount: number) => {
+    const currentPayment = Number(payment) || 0;
+    setPayment(String(currentPayment + amount));
+  };
 
   // Mengubah jumlah produk
   const updateQty = (id: string, delta: number) => {
@@ -367,24 +367,51 @@ export default function POS() {
           </div>
 
           <form onSubmit={submit}>
-            <div className="form-group">
-              <label htmlFor="payment">
-                Jumlah Pembayaran
-              </label>
 
-              <input
-                id="payment"
-                type="number"
-                min="0"
-                step="1"
-                required
-                className="input"
-                value={payment}
-                onChange={(event) =>
-                  setPayment(event.target.value)
-                }
-              />
-            </div>
+<div className="form-group">
+  <label htmlFor="payment">
+    Jumlah Pembayaran
+  </label>
+
+  <input
+    id="payment"
+    type="number"
+    min="0"
+    step="1"
+    required
+    className="input"
+    value={payment}
+    onChange={(event) =>
+      setPayment(event.target.value)
+    }
+  />
+
+  <div className="payment-shortcuts">
+    {[1000, 2000, 5000, 10000, 20000, 50000, 100000].map(
+      (amount) => (
+        <button
+          key={amount}
+          type="button"
+          className="payment-shortcut-btn"
+          onClick={() => addPayment(amount)}
+        >
+          {amount >= 1000
+            ? `${amount / 1000}k`
+            : amount}
+        </button>
+      )
+    )}
+  </div>
+
+  <button
+    type="button"
+    className="payment-reset-btn"
+    onClick={() => setPayment('')}
+  >
+    Reset pembayaran
+  </button>
+</div>
+
 
             <button
               type="submit"
