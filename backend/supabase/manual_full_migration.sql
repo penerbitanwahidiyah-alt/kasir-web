@@ -257,6 +257,7 @@ declare
   v_total numeric := 0;
   v_change numeric;
   v_tx uuid;
+  v_prod_org uuid;
   r record;
   v_prod record;
 begin
@@ -276,20 +277,21 @@ begin
       raise exception 'Item atau jumlah tidak valid';
     end if;
 
-    select id, organization_id, price, active into v_prod
-      from public.products where id = r.product_id for update;
-    if not found then raise exception 'Produk tidak ditemukan'; end if;
+    -- Cek akses SEBELUM mengunci: produk organisasi lain tampil sama dengan produk yang tidak ada.
+    select organization_id into v_prod_org from public.products where id = r.product_id;
+    if not found or not public.can_read_org(v_prod_org) then raise exception 'Produk tidak ditemukan'; end if;
+
+    select price, active into v_prod from public.products where id = r.product_id for update;
     if not v_prod.active then raise exception 'Produk tidak aktif'; end if;
 
-    if v_org is null then v_org := v_prod.organization_id;
-    elsif v_org <> v_prod.organization_id then
+    if v_org is null then v_org := v_prod_org;
+    elsif v_org <> v_prod_org then
       raise exception 'Semua item dalam satu transaksi harus dari organisasi yang sama';
     end if;
 
     v_total := v_total + v_prod.price * r.qty;
   end loop;
 
-  if not public.can_read_org(v_org) then raise exception 'Tidak berwenang bertransaksi untuk organisasi ini'; end if;
   if p_payment_amount is null or p_payment_amount < v_total then
     raise exception 'Pembayaran kurang dari total';
   end if;
@@ -326,6 +328,40 @@ language sql stable security invoker set search_path = public as $$
     (select count(*) from public.transactions where status = 'completed'),
     coalesce((select sum(stock) from public.products), 0)::bigint
 $$;
+
+-- Stok produk hanya boleh berubah lewat _adjust_stock_internal (yang mencatat stock_movements).
+-- Update langsung dari client (role authenticated/anon) ke kolom stok ditolak, walau RLS mengizinkan admin.
+-- Di dalam fungsi security definer current_user = pemilik fungsi, jadi jalur resmi tidak terblokir.
+create or replace function public.guard_product_stock() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if current_user in ('authenticated', 'anon') then
+    raise exception 'Stok tidak boleh diubah langsung; gunakan penyesuaian stok (Inventori)';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_guard_product_stock on public.products;
+create trigger trg_guard_product_stock
+  before update of stock on public.products
+  for each row when (old.stock is distinct from new.stock)
+  execute function public.guard_product_stock();
+
+-- Stok awal saat produk dibuat dari aplikasi ikut tercatat, supaya riwayat stok tetap utuh.
+create or replace function public.log_initial_stock() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.stock > 0 and auth.uid() is not null then
+    insert into public.stock_movements (product_id, organization_id, "change", notes, performed_by)
+    values (new.id, new.organization_id, new.stock, 'Stok awal', auth.uid());
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_log_initial_stock on public.products;
+create trigger trg_log_initial_stock
+  after insert on public.products
+  for each row execute function public.log_initial_stock();
 
 -- ── 6. Hak eksekusi: default Postgres memberi EXECUTE ke PUBLIC, jadi cabut eksplisit ──
 

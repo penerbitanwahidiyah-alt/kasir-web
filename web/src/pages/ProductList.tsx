@@ -36,8 +36,9 @@ function ProductForm({ product, orgs, cats, onDone, onCancel }: FormProps) {
       name: name.trim(),
       sku: sku.trim() || null,
       price: parseFloat(price) || 0,
-      stock: parseInt(stock, 10) || 0,
       description: description.trim() || null,
+      // Stok produk yang sudah ada hanya boleh berubah lewat adjust_stock (menu Inventori).
+      ...(product ? {} : { stock: parseInt(stock, 10) || 0 }),
     };
     const { error } = product
       ? await supabase.from('products').update(row).eq('id', product.id)
@@ -79,11 +80,14 @@ function ProductForm({ product, orgs, cats, onDone, onCancel }: FormProps) {
           <input id="p-price" type="number" min="0" step="1" required className="input" value={price} onChange={e => setPrice(e.target.value)} />
         </div>
       </div>
-      <div className="form-group">
-        <label htmlFor="p-stock">{product ? 'Stok' : 'Stok Awal'}</label>
-        <input id="p-stock" type="number" min="0" step="1" required className="input" value={stock} onChange={e => setStock(e.target.value)} />
-        {product && <p className="hint">Untuk mencatat penambahan/pengurangan lengkap dengan riwayat, gunakan menu Inventori.</p>}
-      </div>
+      {product ? (
+        <p className="hint">Stok saat ini {product.stock}. Untuk menambah/mengurangi stok (tercatat di riwayat), gunakan menu Inventori.</p>
+      ) : (
+        <div className="form-group">
+          <label htmlFor="p-stock">Stok Awal</label>
+          <input id="p-stock" type="number" min="0" step="1" required className="input" value={stock} onChange={e => setStock(e.target.value)} />
+        </div>
+      )}
       <div className="form-group">
         <label htmlFor="p-desc">Deskripsi</label>
         <textarea id="p-desc" className="input" rows={3} value={description} onChange={e => setDescription(e.target.value)} />

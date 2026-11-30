@@ -54,7 +54,7 @@ Make sure you have **access credentials** for all services:
 ### 3.1 Project Settings
 - **Framework Preset**: `Vite (React)` – Vercel detects automatically.
 - **Build Command**: `npm run build --workspace web`
-- **Output Directory**: `web/dist`
+- **Output Directory**: `dist` (`web/vite.config.ts` membangun ke `../dist`, yaitu root repo)
 - **Environment Variables** (Project Settings → Environment Variables):
   | Name | Value | Environment |
   |------|-------|-------------|
