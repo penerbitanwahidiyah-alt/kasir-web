@@ -51,6 +51,31 @@ export default function OrganizationList() {
 
   const close = () => setEditing(null);
 
+  const deleteOrganization = async (org: Org) => {
+    const typedName = window.prompt(
+      `PERINGATAN: Seluruh data organisasi "${org.name}" akan ikut terhapus.\n\nKetik nama organisasi untuk melanjutkan:`
+    );
+
+    if (typedName !== org.name) {
+      if (typedName !== null) {
+        alert('Nama organisasi tidak cocok. Penghapusan dibatalkan.');
+      }
+      return;
+    }
+
+    const { error } = await supabase
+      .from('organizations')
+      .delete()
+      .eq('id', org.id);
+
+    if (error) {
+      alert(`Gagal menghapus organisasi: ${error.message}`);
+      return;
+    }
+
+    await load();
+  };
+
   return (
     <Layout
       title="Organisasi"
@@ -66,7 +91,23 @@ export default function OrganizationList() {
               : orgs.map(o => (
                 <tr key={o.id}>
                   <td>{o.name}</td>
-                  <td className="num"><button className="btn btn-ghost btn-sm" onClick={() => setEditing(o)}>Ubah</button></td>
+                  <td className="num">
+  <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
+    <button
+      className="btn btn-ghost btn-sm"
+      onClick={() => setEditing(o)}
+    >
+      Ubah
+    </button>
+
+    <button
+      className="btn btn-danger btn-sm"
+      onClick={() => deleteOrganization(o)}
+    >
+      Hapus
+    </button>
+  </div>
+</td>
                 </tr>
               ))}
           </tbody>

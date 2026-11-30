@@ -110,13 +110,14 @@ function UserForm({ user, orgs, selfId, onDone, onCancel }: FormProps) {
 }
 
 export default function UserList() {
-  const { isSuperAdmin, session } = useAuth();
+  const { canManage ,isSuperAdmin, session } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = () =>
     supabase.from('profiles').select('id, email, role, organization_id, organizations(name)').order('email').then(({ data, error }) => {
@@ -125,27 +126,73 @@ export default function UserList() {
     });
 
   useEffect(() => {
-    if (!isSuperAdmin) return;
+    if (!canManage) return;
     load();
     supabase.from('organizations').select('id, name').order('name').then(({ data }) => setOrgs(data ?? []));
-  }, [isSuperAdmin]);
+  }, [canManage]);
 
-  if (!isSuperAdmin) return <Navigate to="/dashboard" replace />;
-
+  if (!canManage) return <Navigate to="/dashboard" replace />;
   const close = () => setEditing(null);
+  const deleteUser = async (user: Row) => {
+    if (user.id === session.user.id) {
+      alert('Tidak bisa menghapus akun sendiri.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Yakin ingin menghapus akun ${user.email}?\n\nPengguna tersebut tidak akan bisa login lagi.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(user.id);
+    setError(null);
+    setNotice(null);
+
+    const { error } = await supabase.functions.invoke('delete-user', {
+      body: { user_id: user.id },
+    });
+
+    if (error) {
+      setError(await readError(error));
+      setDeletingId(null);
+      return;
+    }
+
+    setRows(current => current.filter(row => row.id !== user.id));
+    setNotice(`Akun ${user.email} berhasil dihapus.`);
+    setDeletingId(null);
+  };
 
   return (
     <Layout
       title="Pengguna"
       subtitle="Kelola akun, role, dan organisasi"
-      action={<button className="btn btn-primary" onClick={() => { setNotice(null); setEditing('new'); }}>+ Pengguna Baru</button>}
+      action={isSuperAdmin ? (
+  <button
+    className="btn btn-primary"
+    onClick={() => {
+      setNotice(null);
+      setEditing('new');
+    }}
+  >
+    + Pengguna Baru
+  </button>
+) : null}
     >
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
 
       <div className="table-wrap">
         <table className="data-table">
-          <thead><tr><th>Email</th><th>Role</th><th>Organisasi</th><th></th></tr></thead>
+          <thead>
+  <tr>
+    <th>Email</th>
+    <th>Role</th>
+    <th>Organisasi</th>
+    <th>Aksi</th>
+  </tr>
+</thead>
           <tbody>
             {loading ? <tr><td colSpan={4} className="empty">Memuat…</td></tr>
               : rows.length === 0 ? <tr><td colSpan={4} className="empty">Belum ada pengguna.</td></tr>
@@ -154,7 +201,31 @@ export default function UserList() {
                   <td>{u.email}{u.id === session.user.id && <span className="text-muted text-sm"> (Anda)</span>}</td>
                   <td><span className={`badge ${roleBadge[u.role]}`}>{roleLabel[u.role]}</span></td>
                   <td>{u.role === 'super_admin' ? <span className="text-muted">Semua</span> : u.organizations?.name ?? '-'}</td>
-                  <td className="num"><button className="btn btn-ghost btn-sm" onClick={() => { setNotice(null); setEditing(u); }}>Ubah</button></td>
+                  <td className="num">
+  <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
+    {isSuperAdmin && (
+      <button
+        className="btn btn-ghost btn-sm"
+        onClick={() => {
+          setNotice(null);
+          setEditing(u);
+        }}
+      >
+        Ubah
+      </button>
+    )}
+
+    {u.id !== session.user.id && (
+      <button
+        className="btn btn-danger btn-sm"
+        disabled={deletingId !== null}
+        onClick={() => deleteUser(u)}
+      >
+        {deletingId === u.id ? 'Menghapus…' : 'Hapus'}
+      </button>
+    )}
+  </div>
+</td>
                 </tr>
               ))}
           </tbody>

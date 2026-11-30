@@ -60,7 +60,27 @@ export default function CategoryList() {
     supabase.from('organizations').select('id, name').order('name').then(({ data }) => setOrgs(data || []));
   }, []);
 
-  const close = () => setEditing(null);
+   const close = () => setEditing(null);
+
+  const deleteCategory = async (cat: Cat) => {
+    const confirmed = window.confirm(
+      `Yakin ingin menghapus kategori "${cat.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('categories')
+      .delete()
+      .eq('id', cat.id);
+
+    if (error) {
+      alert(`Gagal menghapus kategori: ${error.message}`);
+      return;
+    }
+
+    await load();
+  };
 
   return (
     <Layout
@@ -78,7 +98,26 @@ export default function CategoryList() {
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td><span className="badge badge-info">{c.organizations?.name || '-'}</span></td>
-                  <td className="num">{canManage && <button className="btn btn-ghost btn-sm" onClick={() => setEditing(c)}>Ubah</button>}</td>
+                  <td className="num">
+  {canManage && (
+    <>
+      <button
+        className="btn btn-ghost btn-sm"
+        onClick={() => setEditing(c)}
+      >
+        Ubah
+      </button>
+
+      <button
+        className="btn btn-ghost btn-sm"
+        style={{ color: 'var(--danger)' }}
+        onClick={() => deleteCategory(c)}
+      >
+        Hapus
+      </button>
+    </>
+  )}
+</td>
                 </tr>
               ))}
           </tbody>

@@ -1,32 +1,199 @@
+
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 
-type Stats = { revenue: number; transactions: number; stock: number };
+type Stats = {
+  revenue: number;
+  transactions: number;
+  stock: number;
+};
 
 export default function Dashboard() {
-  const { session } = useAuth();
+  const { session, role } = useAuth();
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Dijumlah di database (satu baris hasil), jadi tidak terpotong batas 1000 baris API.
   useEffect(() => {
+    let active = true;
+
     supabase.rpc('dashboard_stats').then(({ data, error }) => {
-      if (error) { setError(error.message); return; }
+      if (!active) return;
+
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
       const row = (data as Stats[] | null)?.[0];
-      setStats({ revenue: Number(row?.revenue ?? 0), transactions: Number(row?.transactions ?? 0), stock: Number(row?.stock ?? 0) });
+
+      setStats({
+        revenue: Number(row?.revenue ?? 0),
+        transactions: Number(row?.transactions ?? 0),
+        stock: Number(row?.stock ?? 0),
+      });
     });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
+  const displayName = session.user.email?.split('@')[0] || 'Pengguna';
+
   return (
-    <Layout title="Dashboard" subtitle={`Selamat datang, ${session.user.email}`}>
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
-      <div className="stat-grid">
-        <div className="stat-card"><div className="stat-label">Total Pendapatan</div><div className="stat-value">{stats ? rupiah(stats.revenue) : '…'}</div></div>
-        <div className="stat-card"><div className="stat-label">Total Transaksi</div><div className="stat-value">{stats ? stats.transactions : '…'}</div></div>
-        <div className="stat-card"><div className="stat-label">Total Stok</div><div className="stat-value">{stats ? stats.stock : '…'}</div></div>
+    <Layout
+      title="Dashboard"
+      subtitle="Ringkasan aktivitas toko Anda"
+    >
+      <div className="dashboard-page">
+        <section className="dashboard-welcome">
+          <div>
+            <span className="dashboard-eyebrow">WAHIDIYAH STORE</span>
+            <h2>Selamat datang, {displayName}</h2>
+            <p>
+              Pantau aktivitas penjualan dan persediaan toko
+              Anda melalui dashboard ini.
+            </p>
+          </div>
+
+          <Link to="/pos" className="dashboard-main-action">
+            <span>＋</span> Transaksi Baru
+          </Link>
+        </section>
+
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <section className="dashboard-stats">
+          <article className="dashboard-stat dashboard-stat-featured">
+            <div className="dashboard-stat-top">
+              <span>Total Pendapatan</span>
+              <span className="dashboard-stat-icon">Rp</span>
+            </div>
+            <strong>{stats ? rupiah(stats.revenue) : 'Memuat...'}</strong>
+            <small>Akumulasi pendapatan tercatat</small>
+          </article>
+
+          <article className="dashboard-stat">
+            <div className="dashboard-stat-top">
+              <span>Total Transaksi</span>
+              <span className="dashboard-stat-icon">↗</span>
+            </div>
+            <strong>{stats ? stats.transactions.toLocaleString('id-ID') : '...'}</strong>
+            <small>Jumlah transaksi tercatat</small>
+          </article>
+
+          <article className="dashboard-stat">
+            <div className="dashboard-stat-top">
+              <span>Total Stok</span>
+              <span className="dashboard-stat-icon">▦</span>
+            </div>
+            <strong>{stats ? stats.stock.toLocaleString('id-ID') : '...'}</strong>
+            <small>Total unit persediaan barang</small>
+          </article>
+        </section>
+
+        <section className="dashboard-content-grid">
+          <div className="dashboard-panel dashboard-quick-panel">
+            <div className="dashboard-panel-heading">
+              <div>
+                <h3>Akses Cepat</h3>
+                <p>Pilih menu untuk mulai bekerja</p>
+              </div>
+            </div>
+
+            <div className="dashboard-quick-grid">
+              <Link to="/pos" className="dashboard-quick-card">
+                <span className="dashboard-quick-icon">＋</span>
+                <strong>Kasir / POS</strong>
+                <small>Mulai transaksi penjualan</small>
+                <span className="dashboard-quick-arrow">→</span>
+              </Link>
+
+              <Link to="/products" className="dashboard-quick-card">
+                <span className="dashboard-quick-icon">▣</span>
+                <strong>Produk</strong>
+                <small>Kelola daftar produk</small>
+                <span className="dashboard-quick-arrow">→</span>
+              </Link>
+
+              <Link to="/inventory" className="dashboard-quick-card">
+                <span className="dashboard-quick-icon">▤</span>
+                <strong>Persediaan</strong>
+                <small>Pantau dan sesuaikan stok</small>
+                <span className="dashboard-quick-arrow">→</span>
+              </Link>
+
+              <Link to="/transactions" className="dashboard-quick-card">
+                <span className="dashboard-quick-icon">▧</span>
+                <strong>Riwayat Transaksi</strong>
+                <small>Lihat catatan penjualan</small>
+                <span className="dashboard-quick-arrow">→</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="dashboard-panel dashboard-info-panel">
+            <div className="dashboard-panel-heading">
+              <div>
+                <h3>Informasi Akun</h3>
+                <p>Informasi akses saat ini</p>
+              </div>
+            </div>
+
+            <div className="dashboard-account">
+              <div className="dashboard-avatar">
+                {displayName.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <strong>{session.user.email}</strong>
+                <span>{role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin Organisasi' : 'Kasir'}</span>
+              </div>
+            </div>
+
+            <div className="dashboard-info-row">
+              <span>Status akun</span>
+              <span className="dashboard-status">
+                <i /> Aktif
+              </span>
+            </div>
+
+            <div className="dashboard-info-row">
+              <span>Hak akses</span>
+              <strong>
+                {role === 'super_admin'
+                  ? 'Semua organisasi'
+                  : role === 'admin'
+                    ? 'Organisasi sendiri'
+                    : 'Kasir'}
+              </strong>
+            </div>
+
+            {role !== 'cashier' && (
+              <Link to="/users" className="dashboard-manage-link">
+                Kelola pengguna <span>→</span>
+              </Link>
+            )}
+          </div>
+        </section>
+
+        <section className="dashboard-bottom-note">
+          <div className="dashboard-note-icon">✦</div>
+          <div>
+            <strong>Kelola toko dengan lebih teratur</strong>
+            <p>
+              Gunakan menu di samping untuk mengakses seluruh
+              fitur sesuai hak akses akun Anda.
+            </p>
+          </div>
+        </section>
       </div>
     </Layout>
   );

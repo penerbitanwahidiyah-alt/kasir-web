@@ -132,6 +132,28 @@ export default function ProductList() {
 
   const close = () => setEditing(null);
 
+  const deleteProduct = async (product: Product) => {
+    const confirmed = window.confirm(
+      `Yakin ingin menghapus produk "${product.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    setError(null);
+
+    const { error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', product.id);
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    await load();
+  };
+
   return (
     <Layout
       title="Produk"
@@ -181,7 +203,26 @@ export default function ProductList() {
                   <td>{p.sku || '-'}</td>
                   <td className="num">{rupiah(p.price)}</td>
                   <td className="num"><span className={`badge ${p.stock > 0 ? 'badge-success' : 'badge-danger'}`}>{p.stock}</span></td>
-                  <td className="num">{canManage && <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Ubah</button>}</td>
+                  <td className="num">
+                  {canManage && (
+                    <>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setEditing(p)}
+                      >
+                        Ubah
+                      </button>
+
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        style={{ color: 'var(--danger)' }}
+                        onClick={() => deleteProduct(p)}
+                      >
+                        Hapus
+                      </button>
+                    </>
+                  )}
+                </td>
                 </tr>
               ))}
           </tbody>
