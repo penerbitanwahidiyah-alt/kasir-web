@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
+import { plusGlyph } from '../lib/icons';
 import Modal, { ModalFooter } from '../components/Modal';
 
 type Org = { id: string; name: string };
@@ -86,7 +87,7 @@ export default function CategoryList() {
     <Layout
       title="Kategori"
       subtitle="Kelompokkan produk per organisasi"
-      action={canManage ? <button className="btn btn-primary" onClick={() => setEditing('new')}>+ Kategori Baru</button> : undefined}
+      action={canManage ? <button className="btn btn-primary" onClick={() => setEditing('new')}>{plusGlyph} Kategori Baru</button> : undefined}
     >
       <div className="table-wrap">
         <table className="data-table">

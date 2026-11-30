@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { AuthContext, Role } from '../lib/auth';
 import { useSmoothScroll } from '../lib/useSmoothScroll';
+import { menuGlyph } from '../lib/icons';
 import Sidebar from './Sidebar';
 
 type Profile = { role: Role; organization_id: string | null };
@@ -47,6 +48,13 @@ export default function AppShell() {
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   if (checking) return <div className="boot" />;
   if (!session) return <Navigate to="/" replace />;
   if (profileState === 'loading') return <div className="boot" />;
@@ -55,7 +63,7 @@ export default function AppShell() {
     return (
       <div className="login-wrap">
         <div className="login-box">
-          <h1 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.5rem' }}>Akses belum tersedia</h1>
+          <h1 className="login-title">Akses belum tersedia</h1>
           <p className="text-muted text-sm" style={{ marginBottom: '1.25rem' }}>{blockedMessage[profileState === 'error' ? 'error' : 'missing']}</p>
           <button className="btn btn-ghost btn-block" onClick={() => supabase.auth.signOut()}>Keluar</button>
         </div>
@@ -73,10 +81,10 @@ export default function AppShell() {
 
   return (
     <div className="app-shell">
-      <Sidebar open={menuOpen} isSuperAdmin={auth.isSuperAdmin} />
+      <Sidebar open={menuOpen} isSuperAdmin={auth.isSuperAdmin} role={auth.role} email={session.user.email ?? ''} />
       <div className={`sidebar-overlay${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} />
       <main className="main-content">
-        <button className="mobile-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Buka menu">☰</button>
+        <button className="icon-btn mobile-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Buka menu" aria-expanded={menuOpen} aria-controls="sidebar">{menuGlyph}</button>
         <div key={pathname} className="page-enter">
           <Outlet context={auth} />
         </div>

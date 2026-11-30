@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
+import { arrowGlyph, bagGlyph, boxGlyph, gridGlyph, infoGlyph, plusGlyph, receiptGlyph, trendGlyph } from '../lib/icons';
 
 type Stats = {
   revenue: number;
@@ -61,7 +62,7 @@ export default function Dashboard() {
           </div>
 
           <Link to="/pos" className="dashboard-main-action">
-            <span>＋</span> Transaksi Baru
+            {plusGlyph} Transaksi Baru
           </Link>
         </section>
 
@@ -84,7 +85,7 @@ export default function Dashboard() {
           <article className="dashboard-stat">
             <div className="dashboard-stat-top">
               <span>Total Transaksi</span>
-              <span className="dashboard-stat-icon">↗</span>
+              <span className="dashboard-stat-icon">{trendGlyph}</span>
             </div>
             <strong>{stats ? stats.transactions.toLocaleString('id-ID') : '...'}</strong>
             <small>Jumlah transaksi tercatat</small>
@@ -93,7 +94,7 @@ export default function Dashboard() {
           <article className="dashboard-stat">
             <div className="dashboard-stat-top">
               <span>Total Stok</span>
-              <span className="dashboard-stat-icon">▦</span>
+              <span className="dashboard-stat-icon">{gridGlyph}</span>
             </div>
             <strong>{stats ? stats.stock.toLocaleString('id-ID') : '...'}</strong>
             <small>Total unit persediaan barang</small>
@@ -111,31 +112,31 @@ export default function Dashboard() {
 
             <div className="dashboard-quick-grid">
               <Link to="/pos" className="dashboard-quick-card">
-                <span className="dashboard-quick-icon">＋</span>
+                <span className="dashboard-quick-icon">{plusGlyph}</span>
                 <strong>Kasir / POS</strong>
                 <small>Mulai transaksi penjualan</small>
-                <span className="dashboard-quick-arrow">→</span>
+                <span className="dashboard-quick-arrow">{arrowGlyph}</span>
               </Link>
 
               <Link to="/products" className="dashboard-quick-card">
-                <span className="dashboard-quick-icon">▣</span>
+                <span className="dashboard-quick-icon">{bagGlyph}</span>
                 <strong>Produk</strong>
                 <small>Kelola daftar produk</small>
-                <span className="dashboard-quick-arrow">→</span>
+                <span className="dashboard-quick-arrow">{arrowGlyph}</span>
               </Link>
 
               <Link to="/inventory" className="dashboard-quick-card">
-                <span className="dashboard-quick-icon">▤</span>
+                <span className="dashboard-quick-icon">{boxGlyph}</span>
                 <strong>Persediaan</strong>
                 <small>Pantau dan sesuaikan stok</small>
-                <span className="dashboard-quick-arrow">→</span>
+                <span className="dashboard-quick-arrow">{arrowGlyph}</span>
               </Link>
 
               <Link to="/transactions" className="dashboard-quick-card">
-                <span className="dashboard-quick-icon">▧</span>
+                <span className="dashboard-quick-icon">{receiptGlyph}</span>
                 <strong>Riwayat Transaksi</strong>
                 <small>Lihat catatan penjualan</small>
-                <span className="dashboard-quick-arrow">→</span>
+                <span className="dashboard-quick-arrow">{arrowGlyph}</span>
               </Link>
             </div>
           </div>
@@ -178,14 +179,14 @@ export default function Dashboard() {
 
             {role !== 'cashier' && (
               <Link to="/users" className="dashboard-manage-link">
-                Kelola pengguna <span>→</span>
+                Kelola pengguna {arrowGlyph}
               </Link>
             )}
           </div>
         </section>
 
         <section className="dashboard-bottom-note">
-          <div className="dashboard-note-icon">✦</div>
+          <div className="dashboard-note-icon">{infoGlyph}</div>
           <div>
             <strong>Kelola toko dengan lebih teratur</strong>
             <p>

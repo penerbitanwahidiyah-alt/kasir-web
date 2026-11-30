@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
+import { plusGlyph } from '../lib/icons';
 import Modal, { ModalFooter } from '../components/Modal';
 
 type Org = { id: string; name: string };
@@ -158,7 +159,7 @@ export default function ProductList() {
     <Layout
       title="Produk"
       subtitle="Kelola daftar produk dan harga"
-      action={canManage ? <button className="btn btn-primary" onClick={() => setEditing('new')}>+ Produk Baru</button> : undefined}
+      action={canManage ? <button className="btn btn-primary" onClick={() => setEditing('new')}>{plusGlyph} Produk Baru</button> : undefined}
     >
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 

@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
+import { plusGlyph } from '../lib/icons';
 import Modal, { ModalFooter } from '../components/Modal';
 
 type Org = { id: string; name: string };
@@ -80,7 +81,7 @@ export default function OrganizationList() {
     <Layout
       title="Organisasi"
       subtitle="Pemilik produk dan transaksi"
-      action={<button className="btn btn-primary" onClick={() => setEditing('new')}>+ Organisasi Baru</button>}
+      action={<button className="btn btn-primary" onClick={() => setEditing('new')}>{plusGlyph} Organisasi Baru</button>}
     >
       <div className="table-wrap">
         <table className="data-table">

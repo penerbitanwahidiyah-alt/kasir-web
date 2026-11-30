@@ -18,7 +18,7 @@ export default function Layout({ title, subtitle, action, children }: LayoutProp
         </div>
         {action}
       </header>
-      {children}
+      <div className="page-body">{children}</div>
     </>
   );
 }

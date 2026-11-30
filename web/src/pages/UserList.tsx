@@ -4,6 +4,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { useAuth, type Role } from '../lib/auth';
 import Layout from '../components/Layout';
+import { plusGlyph } from '../lib/icons';
 import Modal, { ModalFooter } from '../components/Modal';
 
 type Org = { id: string; name: string };
@@ -176,7 +177,7 @@ export default function UserList() {
       setEditing('new');
     }}
   >
-    + Pengguna Baru
+    {plusGlyph} Pengguna Baru
   </button>
 ) : null}
     >

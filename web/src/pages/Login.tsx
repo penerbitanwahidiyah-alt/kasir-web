@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
+import { arrowGlyph, checkGlyph, lockGlyph, storeGlyph } from '../lib/icons';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -39,7 +40,7 @@ export default function Login() {
       <div className="login-shell fade-in">
         <section className="login-visual">
           <div className="login-brand">
-            <div className="login-brand-mark">W</div>
+            <div className="login-brand-mark">{storeGlyph}</div>
             <span>Wahidiyah Store</span>
           </div>
 
@@ -60,15 +61,15 @@ export default function Login() {
 
             <div className="login-benefits">
               <div className="login-benefit">
-                <span>✓</span>
+                <span>{checkGlyph}</span>
                 <p>Pengelolaan penjualan lebih praktis</p>
               </div>
               <div className="login-benefit">
-                <span>✓</span>
+                <span>{checkGlyph}</span>
                 <p>Pemantauan stok barang lebih mudah</p>
               </div>
               <div className="login-benefit">
-                <span>✓</span>
+                <span>{checkGlyph}</span>
                 <p>Data tersusun berdasarkan organisasi</p>
               </div>
             </div>
@@ -81,7 +82,7 @@ export default function Login() {
 
         <section className="login-main">
           <div className="login-mobile-brand">
-            <div className="login-brand-mark">W</div>
+            <div className="login-brand-mark">{storeGlyph}</div>
             <span>Wahidiyah Store</span>
           </div>
 
@@ -147,12 +148,12 @@ export default function Login() {
                 <span>
                   {loading ? 'Memverifikasi...' : 'Masuk ke Dashboard'}
                 </span>
-                <span className="login-submit-arrow">→</span>
+                <span className="login-submit-arrow">{arrowGlyph}</span>
               </button>
             </form>
 
             <div className="login-security">
-              <span>🔒</span>
+              <span>{lockGlyph}</span>
               <p>Akses hanya untuk pengguna yang terdaftar.</p>
             </div>
           </div>

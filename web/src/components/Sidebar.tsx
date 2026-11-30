@@ -1,9 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
-
-const icon = (d: React.ReactNode) => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
-);
+import type { Role } from '../lib/auth';
+import { icon, storeGlyph } from '../lib/icons';
 
 const links = [
   { to: '/dashboard', label: 'Dashboard', icon: icon(<><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></>) },
@@ -17,8 +15,11 @@ const links = [
 ];
 
 const superOnly = new Set(['/organizations', '/users']);
+const roleLabel: Record<Role, string> = { super_admin: 'Super Admin', admin: 'Admin', cashier: 'Kasir' };
 
-export default function Sidebar({ open, isSuperAdmin }: { open: boolean; isSuperAdmin: boolean }) {
+type Props = { open: boolean; isSuperAdmin: boolean; role: Role; email: string };
+
+export default function Sidebar({ open, isSuperAdmin, role, email }: Props) {
   const navigate = useNavigate();
 
   const logout = async () => {
@@ -27,25 +28,34 @@ export default function Sidebar({ open, isSuperAdmin }: { open: boolean; isSuper
   };
 
   return (
-    <aside className={`sidebar${open ? ' open' : ''}`} aria-label="Navigasi utama" data-lenis-prevent>
+    <aside id="sidebar" className={`sidebar${open ? ' open' : ''}`} aria-label="Navigasi utama" data-lenis-prevent>
       <div className="sidebar-brand">
-        {icon(<><path d="M3 9l2-5h14l2 5" /><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0" /><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></>)}
-        Wahidiyah Store
+        <div className="logo-mark">{storeGlyph}</div>
+        <div className="brand-text">
+          <span className="brand-name">Wahidiyah Store</span>
+          <span className="brand-sub">Kasir &amp; Inventori</span>
+        </div>
       </div>
       <ul className="sidebar-list">
         {links.filter(l => isSuperAdmin || !superOnly.has(l.to)).map(l => (
           <li key={l.to}>
-            <NavLink to={l.to} className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}>
+            <NavLink to={l.to} title={l.label} className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}>
               {l.icon}
-              {l.label}
+              <span className="nav-label">{l.label}</span>
             </NavLink>
           </li>
         ))}
       </ul>
-      <button className="sidebar-logout" onClick={logout}>
-        {icon(<><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>)}
-        Keluar
-      </button>
+      <div className="sidebar-user">
+        <div className="avatar" aria-hidden="true">{email.slice(0, 2).toUpperCase()}</div>
+        <div className="user-text">
+          <span className="user-role">{roleLabel[role]}</span>
+          <span className="user-email" title={email}>{email}</span>
+        </div>
+        <button className="icon-btn" onClick={logout} aria-label="Keluar" title="Keluar">
+          {icon(<><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>)}
+        </button>
+      </div>
     </aside>
   );
 }

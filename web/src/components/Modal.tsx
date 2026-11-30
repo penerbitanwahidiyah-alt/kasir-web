@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { closeGlyph } from '../lib/icons';
 
 type ModalProps = {
   open: boolean;
@@ -32,7 +33,7 @@ export default function Modal({ open, title, onClose, children }: ModalProps) {
         <>
           <div className="modal-header">
             <h2>{title}</h2>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Tutup">✕</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Tutup">{closeGlyph}</button>
           </div>
           <div className="modal-body">{children}</div>
         </>

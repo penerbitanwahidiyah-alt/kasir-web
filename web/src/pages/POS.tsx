@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
 import Layout from '../components/Layout';
+import { closeGlyph, minusGlyph, plusGlyph } from '../lib/icons';
 
 type Product = {
   id: string;
@@ -296,7 +297,7 @@ export default function POS() {
                           }
                           aria-label={`Kurangi ${item.name}`}
                         >
-                          −
+                          {minusGlyph}
                         </button>
 
                         {item.qty}
@@ -309,7 +310,7 @@ export default function POS() {
                           }
                           aria-label={`Tambah ${item.name}`}
                         >
-                          +
+                          {plusGlyph}
                         </button>
                       </span>
                     </td>
@@ -327,7 +328,7 @@ export default function POS() {
                         }
                         aria-label={`Hapus ${item.name}`}
                       >
-                        ✕
+                        {closeGlyph}
                       </button>
                     </td>
                   </tr>
