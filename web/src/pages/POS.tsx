@@ -264,7 +264,7 @@ export default function POS() {
         </section>
 
         {/* Keranjang */}
-        <aside className="card pos-cart">
+        <aside id="pos-cart" className="card pos-cart">
           <h2 className="section-title">Keranjang</h2>
 
           {cart.length === 0 ? (
@@ -426,6 +426,18 @@ export default function POS() {
           </form>
         </aside>
       </div>
+
+      {/* Layar sempit: keranjang ada di bawah produk, jadi total selalu terlihat dan bisa diloncati. */}
+      {cart.length > 0 && (
+        <button
+          type="button"
+          className="pos-cartbar"
+          onClick={() => document.getElementById('pos-cart')?.scrollIntoView({ behavior: 'smooth' })}
+        >
+          <span>{cart.reduce((n, item) => n + item.qty, 0)} item · Lihat keranjang</span>
+          <strong>{rupiah(total)}</strong>
+        </button>
+      )}
     </Layout>
   );
 }

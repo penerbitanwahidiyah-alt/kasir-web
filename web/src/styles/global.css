@@ -538,3 +538,60 @@ textarea.input { height: auto; padding: 9px 12px; resize: vertical; min-height: 
 .fade-in, .page-enter { animation: pageIn 0.16s ease-out; }
 .boot { min-height: 100vh; background: var(--bg-canvas); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ── Mobile: nyaman untuk jempol ──────────────────────────
+   Target sentuh 44px, input 16px (iOS tidak zoom saat fokus), tinggi layar dinamis (dvh),
+   modal jadi bottom sheet, keranjang POS punya bar ringkasan. */
+@supports (min-height: 100dvh) {
+  body, .app-shell, .login-wrap, .login-page, .boot { min-height: 100dvh; }
+}
+button, a, input, select, textarea { touch-action: manipulation; }
+body { -webkit-tap-highlight-color: transparent; }
+
+.pos-cartbar { display: none; }
+@media (max-width: 1100px) {
+  .pos-cartbar {
+    position: fixed; z-index: 100;
+    left: calc(var(--sidebar-width) + var(--gutter)); right: var(--gutter);
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    height: 52px; padding: 0 16px; border: none; border-radius: var(--radius-control);
+    background: var(--bg-primary); color: var(--color-neutral-0); box-shadow: var(--shadow-floating);
+    font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; cursor: pointer;
+  }
+  .pos-cartbar strong { font-weight: 600; white-space: nowrap; }
+  .page-body:has(.pos-cartbar) { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .btn, .input, .login-input-group input, .login-submit, .dashboard-main-action { min-height: 44px; }
+  .btn-sm, .icon-btn, .category-filter-btn, .payment-shortcut-btn { min-height: 44px; min-width: 44px; }
+  .sidebar-link { min-height: 44px; }
+  .input, .select, .login-input-group input { font-size: 16px; }
+}
+
+@media (max-width: 767px) {
+  .mobile-menu-btn { top: 11px; width: 44px; height: 44px; }
+  .page-header { flex-wrap: wrap; gap: 8px 12px; padding: 12px var(--gutter) 12px 72px; }
+  .page-header > div { flex: 1 1 140px; }
+
+  .toolbar { gap: 12px; }
+  .toolbar .form-group { flex: 1 1 140px; min-width: 0; }
+  .product-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .pos-cartbar { left: var(--gutter); }
+  .table-wrap { overscroll-behavior-x: contain; }
+  .dashboard-welcome .dashboard-main-action { width: 100%; }
+
+  /* Laci menu: tidak melebihi layar, menghormati area aman, dan menahan scroll halaman di belakangnya. */
+  .sidebar { width: min(280px, 85vw); padding-bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); }
+  .sidebar-overlay { touch-action: none; }
+  body:has(.sidebar.open) { overflow: hidden; }
+
+  /* Modal jadi bottom sheet. */
+  .modal { width: 100%; max-width: none; margin: auto 0 0; max-height: 92dvh; border-radius: var(--radius-surface) var(--radius-surface) 0 0; }
+  .modal-body { padding-bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); }
+  .modal-footer .btn { flex: 1; }
+
+  .login-page { padding: 12px; }
+  .login-main { padding: 24px 20px; }
+}
