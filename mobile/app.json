@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Wahidiyah Kasir",
+    "slug": "wahidiyah-kasir",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "wahidiyahkasir",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "id.wahidiyah.kasir"
+    },
+    "android": {
+      "package": "id.wahidiyah.kasir",
+      "allowBackup": false,
+      "permissions": ["BLUETOOTH", "BLUETOOTH_ADMIN", "BLUETOOTH_CONNECT"],
+      "adaptiveIcon": {
+        "backgroundColor": "#F3F1EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
