@@ -10,6 +10,7 @@ import CategoryList from './pages/CategoryList';
 import OrganizationList from './pages/OrganizationList';
 import UserList from './pages/UserList';
 import SetupPassword from './pages/SetupPassword';
+import ResetPassword from './pages/ResetPassword';
 
 // Form tambah/ubah berupa modal di halaman daftar, jadi tidak ada route create/edit.
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/setup-password" element={<SetupPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/pos" element={<POS />} />

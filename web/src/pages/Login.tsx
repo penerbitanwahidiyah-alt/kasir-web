@@ -13,6 +13,36 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [resetLoading, setResetLoading] = useState(false);
+const [resetMessage, setResetMessage] = useState<string | null>(null);
+
+const handleForgotPassword = async () => {
+  if (!email.trim()) {
+    setError('Masukkan alamat email terlebih dahulu.');
+    return;
+  }
+
+  setResetLoading(true);
+  setError(null);
+  setResetMessage(null);
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    email.trim(),
+    {
+      redirectTo: `${window.location.origin}/reset-password`,
+    }
+  );
+
+  setResetLoading(false);
+
+  if (error) {
+    setError(error.message);
+    return;
+  }
+
+  setResetMessage('Jika email terdaftar, tautan pemulihan akan dikirim ke email tersebut.');
+};
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -138,8 +168,31 @@ export default function Login() {
                     {showPassword ? 'Sembunyikan' : 'Lihat'}
                   </button>
                 </div>
+                
               </div>
+              <div style={{ textAlign: 'right', marginTop: '-8px' }}>
+  <button
+    type="button"
+    onClick={handleForgotPassword}
+    disabled={resetLoading}
+    style={{
+      border: 'none',
+      background: 'none',
+      color: '#166534',
+      cursor: 'pointer',
+      fontWeight: 600,
+      fontSize: '13px',
+    }}
+  >
+    {resetLoading ? 'Mengirim...' : 'Lupa Kata Sandi?'}
+  </button>
+</div>
 
+{resetMessage && (
+  <div className="alert alert-success" role="status">
+    {resetMessage}
+  </div>
+)}
               <button
                 type="submit"
                 disabled={loading}
