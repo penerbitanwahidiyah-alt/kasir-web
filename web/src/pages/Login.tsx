@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
-import { arrowGlyph, checkGlyph, lockGlyph, storeGlyph } from '../lib/icons';
+import { arrowGlyph, checkGlyph, lockGlyph } from '../lib/icons';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -70,7 +70,9 @@ const handleForgotPassword = async () => {
       <div className="login-shell fade-in">
         <section className="login-visual">
           <div className="login-brand">
-            <div className="login-brand-mark">{storeGlyph}</div>
+            <div className="login-brand-mark">
+              <img src="/logo-wahidiyah-store.png" alt="Logo Wahidiyah Store" />
+            </div>
             <span>Wahidiyah Store</span>
           </div>
 
@@ -112,7 +114,9 @@ const handleForgotPassword = async () => {
 
         <section className="login-main">
           <div className="login-mobile-brand">
-            <div className="login-brand-mark">{storeGlyph}</div>
+            <div className="login-brand-mark">
+              <img src="/logo-wahidiyah-store.png" alt="Logo Wahidiyah Store" />
+            </div>
             <span>Wahidiyah Store</span>
           </div>
 

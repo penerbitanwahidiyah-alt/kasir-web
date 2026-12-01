@@ -202,6 +202,25 @@ export default function UserList() {
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [passwordUser, setPasswordUser] = useState<Row | null>(null);
+  const [openActionId, setOpenActionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openActionId) return;
+  
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+  
+      if (!target.closest('[data-action-dropdown]')) {
+        setOpenActionId(null);
+      }
+    };
+  
+    document.addEventListener('click', handleOutsideClick);
+  
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+    };
+  }, [openActionId]);
 
   const load = () =>
     supabase.from('profiles').select('id, email, role, organization_id, organizations(name)').order('email').then(({ data, error }) => {
@@ -301,43 +320,90 @@ return (
                   ? <span className="text-muted">Semua</span>
                   : u.organizations?.name ?? '-'}
               </td>
-              <td className="num">
-                <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
-                  {isSuperAdmin && (
-                    <>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => {
-                          setNotice(null);
-                          setEditing(u);
-                        }}
-                      >
-                        Ubah
-                      </button>
+ 
+<td className="num">
+  <div
+  data-action-dropdown
+  style={{ position: 'relative', display: 'inline-block' }}
+>
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm"
+      aria-expanded={openActionId === u.id}
+      onClick={() =>
+        setOpenActionId(openActionId === u.id ? null : u.id)
+      }
+    >
+      Aksi ▾
+    </button>
 
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => {
-                          setNotice(null);
-                          setPasswordUser(u);
-                        }}
-                      >
-                        Ganti Kata Sandi
-                      </button>
-                    </>
-                  )}
+    {openActionId === u.id && (
+      <div
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 'calc(100% + 6px)',
+          minWidth: '180px',
+          padding: '6px',
+          background: 'var(--surface, #fff)',
+          border: '1px solid var(--border, #ddd)',
+          borderRadius: '8px',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
+          zIndex: 20,
+          display: 'grid',
+          gap: '4px',
+          textAlign: 'left',
+        }}
+      >
+        {isSuperAdmin && (
+          <>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                setOpenActionId(null);
+                setNotice(null);
+                setEditing(u);
+              }}
+            >
+              Ubah Pengguna
+            </button>
 
-                  {u.id !== session.user.id && (
-                    <button
-                      className="btn btn-danger btn-sm"
-                      disabled={deletingId !== null}
-                      onClick={() => deleteUser(u)}
-                    >
-                      {deletingId === u.id ? 'Menghapus…' : 'Hapus'}
-                    </button>
-                  )}
-                </div>
-              </td>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                setOpenActionId(null);
+                setNotice(null);
+                setPasswordUser(u);
+              }}
+            >
+              Ganti Kata Sandi
+            </button>
+          </>
+        )}
+
+        {u.id !== session.user.id && (
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            style={{ justifyContent: 'flex-start' }}
+            disabled={deletingId !== null}
+            onClick={() => {
+              setOpenActionId(null);
+              deleteUser(u);
+            }}
+          >
+            {deletingId === u.id ? 'Menghapus…' : 'Hapus Pengguna'}
+          </button>
+        )}
+      </div>
+    )}
+  </div>
+</td>
+
             </tr>
           ))}
         </tbody>

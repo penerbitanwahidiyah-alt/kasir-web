@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import type { Role } from '../lib/auth';
-import { icon, storeGlyph } from '../lib/icons';
+import { icon } from '../lib/icons';
 
 const links = [
   { to: '/dashboard', label: 'Dashboard', icon: icon(<><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></>) },
@@ -30,7 +30,9 @@ export default function Sidebar({ open, isSuperAdmin, role, email }: Props) {
   return (
     <aside id="sidebar" className={`sidebar${open ? ' open' : ''}`} aria-label="Navigasi utama" data-lenis-prevent>
       <div className="sidebar-brand">
-        <div className="logo-mark">{storeGlyph}</div>
+        <div className="logo-mark">
+          <img src="/logo-wahidiyah-store.png" alt="Logo Wahidiyah Store" />
+        </div>
         <div className="brand-text">
           <span className="brand-name">Wahidiyah Store</span>
           <span className="brand-sub">Kasir &amp; Inventori</span>
