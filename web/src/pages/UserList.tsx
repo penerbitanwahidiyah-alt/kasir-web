@@ -95,6 +95,103 @@ function UserForm({ user, orgs, selfId, onDone, onCancel }: FormProps) {
   );
 }
 
+type PasswordFormProps = {
+  user: Row;
+  onDone: (message: string) => void;
+  onCancel: () => void;
+};
+
+function PasswordForm({ user, onDone, onCancel }: PasswordFormProps) {
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (password.length < 8) {
+      setError('Kata sandi minimal 8 karakter.');
+      return;
+    }
+
+    if (password !== confirmation) {
+      setError('Konfirmasi kata sandi tidak cocok.');
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase.functions.invoke(
+      'change-user-password',
+      {
+        body: {
+          user_id: user.id,
+          password,
+        },
+      }
+    );
+
+    setSaving(false);
+
+    if (error) {
+      setError(await readError(error));
+      return;
+    }
+
+    onDone(`Kata sandi akun ${user.email} berhasil diperbarui.`);
+  };
+
+  return (
+    <form onSubmit={submit}>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      <p className="hint">
+        Masukkan kata sandi baru untuk akun {user.email}.
+      </p>
+
+      <div className="form-group">
+        <label htmlFor="new-password">Kata Sandi Baru</label>
+        <input
+          id="new-password"
+          className="input"
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          required
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+        />
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="confirm-password">Konfirmasi Kata Sandi</label>
+        <input
+          id="confirm-password"
+          className="input"
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          required
+          value={confirmation}
+          onChange={e => setConfirmation(e.target.value)}
+        />
+      </div>
+
+      <ModalFooter
+        saving={saving}
+        onCancel={onCancel}
+        label="Simpan Kata Sandi"
+      />
+    </form>
+  );
+}
+
 export default function UserList() {
   const { canManage ,isSuperAdmin, session } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
@@ -104,6 +201,7 @@ export default function UserList() {
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [passwordUser, setPasswordUser] = useState<Row | null>(null);
 
   const load = () =>
     supabase.from('profiles').select('id, email, role, organization_id, organizations(name)').order('email').then(({ data, error }) => {
@@ -150,85 +248,138 @@ export default function UserList() {
     setDeletingId(null);
   };
 
-  return (
-    <Layout
-      title="Pengguna"
-      subtitle="Kelola akun, role, dan organisasi"
-      action={isSuperAdmin ? (
-  <button
-    className="btn btn-primary"
-    onClick={() => {
-      setNotice(null);
-      setEditing('new');
-    }}
-  >
-    {plusGlyph} Pengguna Baru
-  </button>
-) : null}
-    >
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {notice && <div className="alert alert-success" role="status">{notice}</div>}
-
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-  <tr>
-    <th>Email</th>
-    <th>Role</th>
-    <th>Organisasi</th>
-    <th>Aksi</th>
-  </tr>
-</thead>
-          <tbody>
-            {loading ? <tr><td colSpan={4} className="empty">Memuat…</td></tr>
-              : rows.length === 0 ? <tr><td colSpan={4} className="empty">Belum ada pengguna.</td></tr>
-              : rows.map(u => (
-                <tr key={u.id}>
-                  <td>{u.email}{u.id === session.user.id && <span className="text-muted text-sm"> (Anda)</span>}</td>
-                  <td><span className={`badge ${roleBadge[u.role]}`}>{roleLabel[u.role]}</span></td>
-                  <td>{u.role === 'super_admin' ? <span className="text-muted">Semua</span> : u.organizations?.name ?? '-'}</td>
-                  <td className="num">
-  <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
-    {isSuperAdmin && (
+ 
+return (
+  <Layout
+    title="Pengguna"
+    subtitle="Kelola akun, role, dan organisasi"
+    action={isSuperAdmin ? (
       <button
-        className="btn btn-ghost btn-sm"
+        className="btn btn-primary"
         onClick={() => {
           setNotice(null);
-          setEditing(u);
+          setEditing('new');
         }}
       >
-        Ubah
+        {plusGlyph} Pengguna Baru
       </button>
-    )}
+    ) : null}
+  >
+    {error && <div className="alert alert-error" role="alert">{error}</div>}
+    {notice && <div className="alert alert-success" role="status">{notice}</div>}
 
-    {u.id !== session.user.id && (
-      <button
-        className="btn btn-danger btn-sm"
-        disabled={deletingId !== null}
-        onClick={() => deleteUser(u)}
-      >
-        {deletingId === u.id ? 'Menghapus…' : 'Hapus'}
-      </button>
-    )}
-  </div>
-</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+    <div className="table-wrap">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Organisasi</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            <tr><td colSpan={4} className="empty">Memuat…</td></tr>
+          ) : rows.length === 0 ? (
+            <tr><td colSpan={4} className="empty">Belum ada pengguna.</td></tr>
+          ) : rows.map(u => (
+            <tr key={u.id}>
+              <td>
+                {u.email}
+                {u.id === session.user.id && (
+                  <span className="text-muted text-sm"> (Anda)</span>
+                )}
+              </td>
+              <td>
+                <span className={`badge ${roleBadge[u.role]}`}>
+                  {roleLabel[u.role]}
+                </span>
+              </td>
+              <td>
+                {u.role === 'super_admin'
+                  ? <span className="text-muted">Semua</span>
+                  : u.organizations?.name ?? '-'}
+              </td>
+              <td className="num">
+                <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
+                  {isSuperAdmin && (
+                    <>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setNotice(null);
+                          setEditing(u);
+                        }}
+                      >
+                        Ubah
+                      </button>
 
-      <Modal open={editing !== null} title={editing === 'new' ? 'Pengguna Baru' : 'Ubah Pengguna'} onClose={close}>
-        {editing && (
-          <UserForm
-            user={editing === 'new' ? null : editing}
-            orgs={orgs}
-            selfId={session.user.id}
-            onCancel={close}
-            onDone={message => { close(); setNotice(message); load(); }}
-          />
-        )}
-      </Modal>
-    </Layout>
-  );
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setNotice(null);
+                          setPasswordUser(u);
+                        }}
+                      >
+                        Ganti Kata Sandi
+                      </button>
+                    </>
+                  )}
+
+                  {u.id !== session.user.id && (
+                    <button
+                      className="btn btn-danger btn-sm"
+                      disabled={deletingId !== null}
+                      onClick={() => deleteUser(u)}
+                    >
+                      {deletingId === u.id ? 'Menghapus…' : 'Hapus'}
+                    </button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <Modal
+      open={editing !== null}
+      title={editing === 'new' ? 'Pengguna Baru' : 'Ubah Pengguna'}
+      onClose={close}
+    >
+      {editing && (
+        <UserForm
+          user={editing === 'new' ? null : editing}
+          orgs={orgs}
+          selfId={session.user.id}
+          onCancel={close}
+          onDone={message => {
+            close();
+            setNotice(message);
+            load();
+          }}
+        />
+      )}
+    </Modal>
+
+    <Modal
+      open={passwordUser !== null}
+      title="Ganti Kata Sandi"
+      onClose={() => setPasswordUser(null)}
+    >
+      {passwordUser && (
+        <PasswordForm
+          user={passwordUser}
+          onCancel={() => setPasswordUser(null)}
+          onDone={message => {
+            setPasswordUser(null);
+            setNotice(message);
+          }}
+        />
+      )}
+    </Modal>
+  </Layout>
+);
 }
