@@ -11,6 +11,8 @@ type Product = {
   price: number;
   stock: number;
   category_id: string | null;
+  organization_id: string;
+  organizations: { name: string }[] | null;
 };
 
 type Category = {
@@ -21,6 +23,7 @@ type Category = {
 type CartItem = {
   product_id: string;
   name: string;
+  organization_name: string;
   price: number;
   qty: number;
   stock: number;
@@ -44,7 +47,7 @@ export default function POS() {
       const [productResult, categoryResult] = await Promise.all([
         supabase
           .from('products')
-          .select('id, name, price, stock, category_id')
+          .select(`id,name,price,stock,category_id,organization_id,organizations(name)`)
           .order('name'),
 
         supabase
@@ -90,6 +93,7 @@ export default function POS() {
           {
             product_id: product.id,
             name: product.name,
+            organization_name: product.organizations?.[0]?.name || '-',
             price: Number(product.price),
             qty: 1,
             stock: product.stock,
@@ -243,6 +247,10 @@ export default function POS() {
                   {product.name}
                 </div>
 
+                <div className="text-muted text-sm">
+                {product.organizations?.[0]?.name || '-'}
+                </div>
+
                 <div className="tile-price">
                   {rupiah(product.price)}
                 </div>
@@ -285,7 +293,12 @@ export default function POS() {
               <tbody>
                 {cart.map((item) => (
                   <tr key={item.product_id}>
-                    <td>{item.name}</td>
+                    <td>
+                    <strong>{item.name}</strong>
+                    <div className="text-muted text-sm">
+                      {item.organization_name}
+                    </div>
+                    </td>
 
                     <td>
                       <span className="qty">
