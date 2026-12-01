@@ -36,8 +36,7 @@ function UserForm({ user, orgs, selfId, onDone, onCancel }: FormProps) {
   const editing = user !== null;
   const isSelf = user?.id === selfId;
   const [email, setEmail] = useState(user?.email ?? '');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw] = useState(false);
+
   const [role, setRole] = useState<Role>(user?.role ?? 'cashier');
   const [orgId, setOrgId] = useState(user?.organization_id ?? '');
   const [saving, setSaving] = useState(false);
@@ -57,12 +56,10 @@ function UserForm({ user, orgs, selfId, onDone, onCancel }: FormProps) {
     }
 
     const { error } = await supabase.functions.invoke('create-user', {
-      body: { email: email.trim(), password, role, organization_id },
-    });
+      body: { email: email.trim(), role, organization_id },    });
     if (error) { setError(await readError(error)); setSaving(false); return; }
     setSaving(false);
-    onDone(`Akun ${email.trim().toLowerCase()} berhasil dibuat.`);
-  };
+    onDone(`Undangan untuk ${email.trim().toLowerCase()} berhasil dikirim.`);  };
 
   return (
     <form onSubmit={submit}>
@@ -74,17 +71,6 @@ function UserForm({ user, orgs, selfId, onDone, onCancel }: FormProps) {
           className="input" value={email} onChange={e => setEmail(e.target.value)} />
       </div>
 
-      {!editing && (
-        <div className="form-group">
-          <label htmlFor="u-pass">Kata Sandi</label>
-          <div className="flex gap-2">
-            <input id="u-pass" type={showPw ? 'text' : 'password'} required minLength={8} maxLength={72} autoComplete="new-password"
-              className="input" value={password} onChange={e => setPassword(e.target.value)} />
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowPw(p => !p)}>{showPw ? 'Sembunyi' : 'Lihat'}</button>
-          </div>
-          <p className="hint">Minimal 8 karakter. Sampaikan ke pemilik akun lewat jalur yang aman.</p>
-        </div>
-      )}
 
       <div className="form-row">
         <div className="form-group">
@@ -105,8 +91,7 @@ function UserForm({ user, orgs, selfId, onDone, onCancel }: FormProps) {
       </div>
       {isSelf && <p className="hint">Role akun sendiri tidak bisa diubah dari sini.</p>}
 
-      <ModalFooter saving={saving} onCancel={onCancel} label={editing ? 'Simpan' : 'Buat Akun'} />
-    </form>
+      <ModalFooter saving={saving} onCancel={onCancel} label={editing ? 'Simpan' : 'Kirim Undangan'} />    </form>
   );
 }
 
