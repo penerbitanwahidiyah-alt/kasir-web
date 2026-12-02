@@ -204,7 +204,6 @@ export default function UserList() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [passwordUser, setPasswordUser] = useState<Row | null>(null);
   const [openActionId, setOpenActionId] = useState<string | null>(null);
-const actionButtonRef = useRef<HTMLButtonElement | null>(null);
 const [actionMenuPosition, setActionMenuPosition] = useState({
   top: 0,
   left: 0,
@@ -332,7 +331,6 @@ return (
     style={{ display: 'inline-block' }}
   >
     <button
-      ref={actionButtonRef}
       type="button"
       className="btn btn-ghost btn-sm"
       aria-expanded={openActionId === u.id}
