@@ -363,9 +363,92 @@ create trigger trg_log_initial_stock
   after insert on public.products
   for each row execute function public.log_initial_stock();
 
+
+CREATE OR REPLACE FUNCTION public.cancel_transaction(
+  p_transaction_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_item record;
+  v_status text;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Tidak terautentikasi';
+  END IF;
+
+  SELECT role
+  INTO v_role
+  FROM public.profiles
+  WHERE id = v_uid;
+
+  IF v_role IS DISTINCT FROM 'super_admin' THEN
+    RAISE EXCEPTION 'Hanya Super Admin yang boleh membatalkan transaksi';
+  END IF;
+
+  SELECT status
+  INTO v_status
+  FROM public.transactions
+  WHERE id = p_transaction_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Transaksi tidak ditemukan';
+  END IF;
+
+  IF v_status <> 'completed' THEN
+    RAISE EXCEPTION 'Transaksi sudah dibatalkan atau tidak dapat dibatalkan';
+  END IF;
+
+  FOR v_item IN
+    SELECT
+      ti.product_id,
+      ti.quantity,
+      p.organization_id
+    FROM public.transaction_items ti
+    JOIN public.products p ON p.id = ti.product_id
+    WHERE ti.transaction_id = p_transaction_id
+    ORDER BY ti.product_id
+    FOR UPDATE OF p
+  LOOP
+    UPDATE public.products
+    SET
+      stock = stock + v_item.quantity,
+      updated_at = now()
+    WHERE id = v_item.product_id;
+
+    INSERT INTO public.stock_movements (
+      product_id,
+      organization_id,
+      "change",
+      notes,
+      performed_by
+    )
+    VALUES (
+      v_item.product_id,
+      v_item.organization_id,
+      v_item.quantity,
+      'Pembatalan transaksi ' || p_transaction_id::text,
+      v_uid
+    );
+  END LOOP;
+
+  UPDATE public.transactions
+  SET status = 'cancelled'
+  WHERE id = p_transaction_id;
+END;
+$function$;
+
+
 -- ── 6. Hak eksekusi: default Postgres memberi EXECUTE ke PUBLIC, jadi cabut eksplisit ──
 
 revoke all on function public._adjust_stock_internal(uuid, integer, text, uuid) from public, anon, authenticated;
+revoke all on function public.cancel_transaction(uuid)                from public, anon;
 revoke all on function public.adjust_stock(uuid, integer, text)       from public, anon;
 revoke all on function public.create_transaction(jsonb, numeric)      from public, anon;
 revoke all on function public.dashboard_stats()                       from public, anon;
@@ -381,6 +464,7 @@ grant execute on function public.current_org_id()                     to authent
 grant execute on function public.is_super_admin()                     to authenticated;
 grant execute on function public.can_read_org(uuid)                   to authenticated;
 grant execute on function public.can_manage_org(uuid)                 to authenticated;
+grant execute on function public.cancel_transaction(uuid) to authenticated;
 
 -- ── 7. Peringatan: user Auth tanpa profil akan terkunci ─────────────────────
 

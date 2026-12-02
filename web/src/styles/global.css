@@ -232,6 +232,7 @@
     margin: 0 calc(-1 * var(--gutter));
     border-top: 1px solid var(--border);
     overflow-x: auto;
+    overflow-y: visible;
   }
   .data-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; line-height: 20px; }
   .data-table th {

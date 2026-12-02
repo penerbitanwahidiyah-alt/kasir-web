@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef,useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -203,6 +204,11 @@ export default function UserList() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [passwordUser, setPasswordUser] = useState<Row | null>(null);
   const [openActionId, setOpenActionId] = useState<string | null>(null);
+const actionButtonRef = useRef<HTMLButtonElement | null>(null);
+const [actionMenuPosition, setActionMenuPosition] = useState({
+  top: 0,
+  left: 0,
+});
 
   useEffect(() => {
     if (!openActionId) return;
@@ -320,36 +326,51 @@ return (
                   ? <span className="text-muted">Semua</span>
                   : u.organizations?.name ?? '-'}
               </td>
- 
 <td className="num">
   <div
-  data-action-dropdown
-  style={{ position: 'relative', display: 'inline-block' }}
->
+    data-action-dropdown
+    style={{ display: 'inline-block' }}
+  >
     <button
+      ref={actionButtonRef}
       type="button"
       className="btn btn-ghost btn-sm"
       aria-expanded={openActionId === u.id}
-      onClick={() =>
-        setOpenActionId(openActionId === u.id ? null : u.id)
-      }
+      onClick={(event) => {
+        if (openActionId === u.id) {
+          setOpenActionId(null);
+          return;
+        }
+
+        const rect = event.currentTarget.getBoundingClientRect();
+
+        setActionMenuPosition({
+          top: rect.bottom + 6,
+          left: Math.max(8, rect.right - 180),
+        });
+
+        setOpenActionId(u.id);
+      }}
     >
       Aksi ▾
     </button>
+  </div>
 
-    {openActionId === u.id && (
+  {openActionId === u.id &&
+    createPortal(
       <div
+        data-action-dropdown
         style={{
-          position: 'absolute',
-          right: 0,
-          top: 'calc(100% + 6px)',
+          position: 'fixed',
+          top: actionMenuPosition.top,
+          left: actionMenuPosition.left,
           minWidth: '180px',
           padding: '6px',
           background: 'var(--surface, #fff)',
           border: '1px solid var(--border, #ddd)',
           borderRadius: '8px',
           boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
-          zIndex: 20,
+          zIndex: 9999,
           display: 'grid',
           gap: '4px',
           textAlign: 'left',
@@ -399,11 +420,10 @@ return (
             {deletingId === u.id ? 'Menghapus…' : 'Hapus Pengguna'}
           </button>
         )}
-      </div>
+      </div>,
+      document.body
     )}
-  </div>
 </td>
-
             </tr>
           ))}
         </tbody>
