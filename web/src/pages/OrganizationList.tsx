@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -40,6 +41,24 @@ export default function OrganizationList() {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Org | 'new' | null>(null);
+  const [openActionId, setOpenActionId] = useState<string | null>(null);
+  const [actionMenuPosition, setActionMenuPosition] = useState({
+    top: 0,
+    left: 0,
+  });
+  useEffect(() => {
+    if (!openActionId) return;
+  
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('[data-action-dropdown]')) {
+        setOpenActionId(null);
+      }
+    };
+  
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, [openActionId]);
 
   const load = () =>
     supabase.from('organizations').select('id, name').order('name').then(({ data }) => {
@@ -85,7 +104,7 @@ export default function OrganizationList() {
     >
       <div className="table-wrap">
         <table className="data-table">
-          <thead><tr><th>Nama</th><th></th></tr></thead>
+          <thead><tr><th>Nama</th><th className="num">Aksi</th></tr></thead>
           <tbody>
             {loading ? <tr><td colSpan={2} className="empty">Memuat…</td></tr>
               : orgs.length === 0 ? <tr><td colSpan={2} className="empty">Belum ada organisasi.</td></tr>
@@ -93,21 +112,73 @@ export default function OrganizationList() {
                 <tr key={o.id}>
                   <td>{o.name}</td>
                   <td className="num">
-  <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
+
+<div data-action-dropdown style={{ display: 'inline-block' }}>
+  <button
+    type="button"
+    className="btn btn-ghost btn-sm"
+    aria-expanded={openActionId === o.id}
+    onClick={event => {
+      if (openActionId === o.id) {
+        setOpenActionId(null);
+        return;
+      }
+
+      const rect = event.currentTarget.getBoundingClientRect();
+      setActionMenuPosition({
+        top: rect.bottom + 6,
+        left: Math.max(8, rect.right - 180),
+      });
+      setOpenActionId(o.id);
+    }}
+  >
+    Aksi ▾
+  </button>
+</div>
+
+{openActionId === o.id && createPortal(
+  <div
+    data-action-dropdown
+    style={{
+      position: 'fixed',
+      top: actionMenuPosition.top,
+      left: actionMenuPosition.left,
+      minWidth: '180px',
+      padding: '6px',
+      background: 'var(--surface, #fff)',
+      border: '1px solid var(--border, #ddd)',
+      borderRadius: '8px',
+      boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
+      zIndex: 9999,
+      display: 'grid',
+      gap: '4px',
+      textAlign: 'left',
+    }}
+  >
     <button
+      type="button"
       className="btn btn-ghost btn-sm"
-      onClick={() => setEditing(o)}
+      onClick={() => {
+        setOpenActionId(null);
+        setEditing(o);
+      }}
     >
-      Ubah
+      Ubah Organisasi
     </button>
 
     <button
+      type="button"
       className="btn btn-danger btn-sm"
-      onClick={() => deleteOrganization(o)}
+      onClick={() => {
+        setOpenActionId(null);
+        deleteOrganization(o);
+      }}
     >
-      Hapus
+      Hapus Organisasi
     </button>
-  </div>
+  </div>,
+  document.body
+)}
 </td>
                 </tr>
               ))}

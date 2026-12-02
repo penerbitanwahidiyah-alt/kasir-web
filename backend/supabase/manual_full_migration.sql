@@ -100,6 +100,334 @@ create table if not exists public.transaction_items (
     total_price numeric(12,2) generated always as (quantity * unit_price) stored
 );
 
+create table if not exists public.audit_logs (
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid references public.organizations(id) on delete set null,
+    user_id uuid references auth.users(id) on delete set null,
+    action text not null,
+    entity_type text not null,
+    entity_id text,
+    description text,
+    old_data jsonb,
+    new_data jsonb,
+    ip_address text,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists idx_audit_logs_organization
+    on public.audit_logs(organization_id);
+
+create index if not exists idx_audit_logs_created_at
+    on public.audit_logs(created_at desc);
+
+create index if not exists idx_audit_logs_user
+    on public.audit_logs(user_id);
+    
+alter table public.audit_logs enable row level security;
+
+revoke all on public.audit_logs from public, anon, authenticated;
+
+grant select on public.audit_logs to authenticated;
+
+revoke update, delete, truncate
+on public.audit_logs
+from public, anon, authenticated;
+
+create policy "Users can view own organization audit logs"
+on public.audit_logs
+for select
+to authenticated
+using (
+    organization_id = (
+        select p.organization_id
+        from public.profiles p
+        where p.id = auth.uid()
+    )
+    or exists (
+        select 1
+        from public.profiles p
+        where p.id = auth.uid()
+        and p.role = 'super_admin'
+    )
+);
+
+create or replace function public.write_audit_log(
+    p_action text,
+    p_entity_type text,
+    p_entity_id text default null,
+    p_description text default null,
+    p_old_data jsonb default null,
+    p_new_data jsonb default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_log_id uuid;
+    v_organization_id uuid;
+begin
+    select organization_id
+    into v_organization_id
+    from public.profiles
+    where id = auth.uid();
+
+    insert into public.audit_logs (
+        organization_id,
+        user_id,
+        action,
+        entity_type,
+        entity_id,
+        description,
+        old_data,
+        new_data
+    )
+    values (
+        v_organization_id,
+        auth.uid(),
+        p_action,
+        p_entity_type,
+        p_entity_id,
+        p_description,
+        p_old_data,
+        p_new_data
+    )
+    returning id into v_log_id;
+
+    return v_log_id;
+end;
+$$;
+
+drop trigger if exists trg_profiles_audit_log
+on public.profiles;
+
+create trigger trg_profiles_audit_log
+after insert or update or delete
+on public.profiles
+for each row
+execute function public.capture_profile_audit_log();
+revoke all on function public.write_audit_log(
+    text, text, text, text, jsonb, jsonb
+) from public, anon;
+
+revoke all on function public.write_audit_log(
+    text, text, text, text, jsonb, jsonb
+) from public, anon, authenticated;
+
+create or replace function public.capture_product_audit_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_old jsonb;
+    v_new jsonb;
+    v_org_id uuid;
+    v_product_id text;
+    v_action text;
+begin
+    if tg_op = 'INSERT' then
+        v_new := to_jsonb(new);
+        v_org_id := new.organization_id;
+        v_product_id := new.id::text;
+        v_action := 'create';
+
+    elsif tg_op = 'UPDATE' then
+        v_old := to_jsonb(old);
+        v_new := to_jsonb(new);
+        v_org_id := new.organization_id;
+        v_product_id := new.id::text;
+        v_action := 'update';
+
+    elsif tg_op = 'DELETE' then
+        v_old := to_jsonb(old);
+        v_org_id := old.organization_id;
+        v_product_id := old.id::text;
+        v_action := 'delete';
+    end if;
+
+    insert into public.audit_logs (
+        organization_id,
+        user_id,
+        action,
+        entity_type,
+        entity_id,
+        description,
+        old_data,
+        new_data
+    )
+    values (
+        v_org_id,
+        auth.uid(),
+        v_action,
+        'product',
+        v_product_id,
+        v_action || ' product',
+        v_old,
+        v_new
+    );
+
+    return coalesce(new, old);
+end;
+$$;
+
+drop trigger if exists trg_products_audit_log
+on public.products;
+
+create trigger trg_products_audit_log
+after insert or update or delete
+on public.products
+for each row
+execute function public.capture_product_audit_log();
+
+create or replace function public.capture_transaction_audit_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_old jsonb;
+    v_new jsonb;
+    v_org_id uuid;
+    v_transaction_id text;
+    v_action text;
+begin
+    if tg_op = 'INSERT' then
+        v_new := to_jsonb(new);
+        v_org_id := new.organization_id;
+        v_transaction_id := new.id::text;
+        v_action := 'create';
+
+    elsif tg_op = 'UPDATE' then
+        v_old := to_jsonb(old);
+        v_new := to_jsonb(new);
+        v_org_id := new.organization_id;
+        v_transaction_id := new.id::text;
+
+        if old.status is distinct from new.status
+           and new.status = 'cancelled' then
+            v_action := 'cancel';
+        else
+            v_action := 'update';
+        end if;
+
+    elsif tg_op = 'DELETE' then
+        v_old := to_jsonb(old);
+        v_org_id := old.organization_id;
+        v_transaction_id := old.id::text;
+        v_action := 'delete';
+    end if;
+
+    insert into public.audit_logs (
+        organization_id,
+        user_id,
+        action,
+        entity_type,
+        entity_id,
+        description,
+        old_data,
+        new_data
+    )
+    values (
+        v_org_id,
+        auth.uid(),
+        v_action,
+        'transaction',
+        v_transaction_id,
+        v_action || ' transaction',
+        v_old,
+        v_new
+    );
+
+    return coalesce(new, old);
+end;
+$$;
+
+drop trigger if exists trg_transactions_audit_log
+on public.transactions;
+
+create trigger trg_transactions_audit_log
+after insert or update or delete
+on public.transactions
+for each row
+execute function public.capture_transaction_audit_log();
+
+create or replace function public.capture_profile_audit_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_old jsonb;
+    v_new jsonb;
+    v_org_id uuid;
+    v_profile_id text;
+    v_action text;
+begin
+    if tg_op = 'INSERT' then
+        v_new := jsonb_build_object(
+            'role', new.role,
+            'organization_id', new.organization_id
+        );
+        v_org_id := new.organization_id;
+        v_profile_id := new.id::text;
+        v_action := 'create';
+
+    elsif tg_op = 'UPDATE' then
+        v_old := jsonb_build_object(
+            'role', old.role,
+            'organization_id', old.organization_id
+        );
+        v_new := jsonb_build_object(
+            'role', new.role,
+            'organization_id', new.organization_id
+        );
+        v_org_id := new.organization_id;
+        v_profile_id := new.id::text;
+        v_action := 'update';
+
+    elsif tg_op = 'DELETE' then
+        v_old := jsonb_build_object(
+            'role', old.role,
+            'organization_id', old.organization_id
+        );
+        v_org_id := old.organization_id;
+        v_profile_id := old.id::text;
+        v_action := 'delete';
+    end if;
+
+    insert into public.audit_logs (
+        organization_id, user_id, action,
+        entity_type, entity_id, description,
+        old_data, new_data
+    )
+    values (
+        v_org_id, auth.uid(), v_action,
+        'profile', v_profile_id,
+        v_action || ' user profile',
+        v_old, v_new
+    );
+
+    if tg_op = 'DELETE' then
+        return old;
+    end if;
+
+    return new;
+end;
+$$;
+revoke all on function public.capture_product_audit_log()
+from public, anon, authenticated;
+
+revoke all on function public.capture_transaction_audit_log()
+from public, anon, authenticated;
+
+revoke all on function public.capture_profile_audit_log()
+from public, anon, authenticated;
+
 create index if not exists idx_categories_org on public.categories(organization_id);
 create index if not exists idx_products_org on public.products(organization_id);
 create index if not exists idx_products_category on public.products(category_id);
@@ -479,3 +807,7 @@ begin
 end $$;
 
 commit;
+
+revoke update, delete, truncate
+on public.audit_logs
+from public, anon, authenticated;

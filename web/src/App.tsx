@@ -11,6 +11,7 @@ import OrganizationList from './pages/OrganizationList';
 import UserList from './pages/UserList';
 import SetupPassword from './pages/SetupPassword';
 import ResetPassword from './pages/ResetPassword';
+import AuditLog from './pages/AuditLog';
 
 // Form tambah/ubah berupa modal di halaman daftar, jadi tidak ada route create/edit.
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/inventory" element={<InventoryList />} />
           <Route path="/categories" element={<CategoryList />} />
           <Route path="/organizations" element={<OrganizationList />} />
+          <Route path="/audit-logs" element={<AuditLog />} />
           <Route path="/users" element={<UserList />} />
         </Route>
       </Routes>
